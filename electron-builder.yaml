@@ -1,0 +1,13 @@
+appId: "cloud.aneta24.desktop"
+productName: "Aneta24_App"
+asar: true
+copyright: "Casino-Aneta24"
+win:
+  target: ['msi', '7z']
+  icon: "./favicon.ico"
+  publisherName: 'Aneta24'
+mac:
+  category: "public.app-category.games"
+  target: ['dmg']
+  icon: "./logo.png"
+  darkModeSupport: true
