@@ -1,0 +1,9 @@
+dist
+node_modules
+electron-builder.yaml
+*.ico
+package-lock.json
+pnpm-lock.yaml
+package.json
+**.png
+**.ico
