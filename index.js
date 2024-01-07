@@ -4,10 +4,10 @@ const BrowserWindow = electron.BrowserWindow;
 
 const path = require("path");
 const url = require("url");
-const isDev = process.env.NODE_ENV === "production";
+const isDev = process.env.NODE_ENV === "development";
 
 let mainWindow;
-const domain = "http://127.0.0.1:3000"; //hardcoded for now...
+const domain = "https://aneta24.cloud"; //hardcoded for now...
 
 const protection = () => {
     if (app.commandLine.hasSwitch("remote-debugging-port")) {
@@ -38,8 +38,8 @@ const determineStartUrl = () => {
 
 function createWindow() {
     mainWindow = new BrowserWindow({
-        width: 800,
-        height: 600,
+        minWidth: 800,
+        minHeight: 600,
         title: "Aneta24 - Test Electron App",
         webPreferences: {
             devTools: !app.isPackaged,
@@ -56,8 +56,7 @@ function createWindow() {
         process.exit(-1);
     });
 
-    if (process.env.NODE_ENV === "development")
-        mainWindow.webContents.openDevTools();
+    if (isDev) mainWindow.webContents.openDevTools();
 
     mainWindow.on("closed", function () {
         mainWindow = null;
