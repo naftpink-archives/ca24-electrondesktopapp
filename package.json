@@ -10,6 +10,7 @@
     "start": "cross-env NODE_ENV=development ELECTRON_START_URL=http://127.0.0.1:3000 electron .",
     "build": "electron-builder --dir",
     "buildwin": "electron-builder build --win --x64",
+    "buildlinux": "electron-builder build --linux --x64",
     "dist": "electron-builder --dist",
     "prettier": "pnpm exec prettier . --write"
   },

@@ -6,6 +6,12 @@ win:
   target: ['msi', '7z']
   icon: "./favicon.ico"
   publisherName: 'Aneta24'
+linux:
+  target: ["AppImage"]
+  maintainer: "Casino-Aneta24"
+  vendor: "Casino-Aneta24"
+  icon: "./logo256.png"
+  category: "Game"
 mac:
   category: "public.app-category.games"
   target: ['dmg']
