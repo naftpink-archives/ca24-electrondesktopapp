@@ -1,81 +1,73 @@
-const electron = require("electron");
-const app = electron.app;
-const BrowserWindow = electron.BrowserWindow;
+const { app, BrowserWindow, shell } = require("electron");
 
-const path = require("path");
-const url = require("url");
-const isDev = process.env.NODE_ENV === "development";
+// The packaged app loads the production site; in development it loads the
+// front-end dev server. Both can be overridden with ELECTRON_START_URL.
+const PRODUCTION_URL = "https://aneta24.cloud";
+const DEVELOPMENT_URL = "http://127.0.0.1:3000";
 
-let mainWindow;
-const domain = "https://aneta24.cloud"; //hardcoded for now...
+const getStartUrl = () =>
+    process.env.ELECTRON_START_URL ||
+    (app.isPackaged ? PRODUCTION_URL : DEVELOPMENT_URL);
 
-const protection = () => {
-    if (app.commandLine.hasSwitch("remote-debugging-port")) {
-        console.log("Application cannot be loaded properly");
-        console.log("Shutting down...");
-        app.quit();
-        process.exit(-1);
-    }
-};
+let mainWindow = null;
 
-const determineStartUrl = () => {
-    let startUrl;
-    if (!app.isPackaged) {
-        if (process.env.ELECTRON_START_URL !== null) {
-            startUrl = process.env.ELECTRON_START_URL;
-        } else {
-            startUrl = url.format({
-                pathname: path.join(__dirname, "/../front-end/dist/index.html"),
-                protocol: "file:",
-                slashes: true,
-            });
-        }
-    } else {
-        startUrl = domain;
-    }
-    return startUrl;
+const quitWithError = (message) => {
+    console.error(message);
+    app.quit();
 };
 
 function createWindow() {
+    const startUrl = getStartUrl();
+    const startOrigin = new URL(startUrl).origin;
+
     mainWindow = new BrowserWindow({
         minWidth: 800,
         minHeight: 600,
-        title: "Aneta24 - Test Electron App",
+        title: "Aneta24",
         webPreferences: {
+            // The page is remote content: never give it Node.js access.
+            nodeIntegration: false,
+            contextIsolation: true,
+            sandbox: true,
             devTools: !app.isPackaged,
-            nodeIntegration: !app.isPackaged,
-            contextIsolation: !app.isPackaged,
         },
     });
     if (app.isPackaged) mainWindow.removeMenu();
-    const startUrl = determineStartUrl();
-    mainWindow.loadURL(startUrl).catch(() => {
-        console.log("Application cannot be loaded properly");
-        console.log("Shutting down...");
-        app.quit();
-        process.exit(-1);
+
+    // Keep the window on the casino's own origin; open everything else in the
+    // user's browser instead of inside the app.
+    mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+        shell.openExternal(url);
+        return { action: "deny" };
+    });
+    mainWindow.webContents.on("will-navigate", (event, url) => {
+        if (new URL(url).origin !== startOrigin) {
+            event.preventDefault();
+            shell.openExternal(url);
+        }
     });
 
-    if (isDev) mainWindow.webContents.openDevTools();
+    mainWindow
+        .loadURL(startUrl)
+        .catch((error) =>
+            quitWithError(`Application cannot be loaded: ${error.message}`),
+        );
 
-    mainWindow.on("closed", function () {
+    if (!app.isPackaged) mainWindow.webContents.openDevTools();
+
+    mainWindow.on("closed", () => {
         mainWindow = null;
     });
 }
 
-app.on("ready", () => {
-    protection();
+app.whenReady().then(() => {
     createWindow();
+
+    app.on("activate", () => {
+        if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
 });
 
-app.on("window-all-closed", function () {
-    if (process.platform !== "darwin") {
-        app.quit();
-    }
-});
-
-app.on("activate", function () {
-    if (mainWindow === null) {
-        createWindow();
-    }
+app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") app.quit();
 });
